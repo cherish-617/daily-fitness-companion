@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#183b32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="每日减脂管家">
+<link rel="manifest" href="manifest.webmanifest">
+<title>每日减脂管家</title>
+<style>
+:root{--green:#183b32;--mint:#dff1e6;--paper:#f6f7f2;--ink:#20312b;--muted:#708078;--line:#e3e9e3;--orange:#f2b86b;--red:#b95c50}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}.eyebrow{font-size:12px;opacity:.75}.date{font-size:12px;opacity:.8}
+h1{font-size:25px;margin:12px 0 4px}.sub{font-size:13px;color:#c5d8ce}
+.progressrow{display:flex;justify-content:space-between;align-items:end;margin-top:20px}.percent{font-size:30px;font-weight:750}
+.track{height:8px;background:#42645a;border-radius:20px;overflow:hidden;margin-top:8px}.fill{height:100%;background:#b9e5c5;width:0%;transition:.2s}
+main{max-width:720px;margin:auto;padding:14px 14px 38px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:15px;margin:10px 0;box-shadow:0 2px 10px #183b3208}
+.card h2{font-size:16px;margin:0 0 10px}.tile{min-height:106px}.tile .big{font-size:20px;font-weight:750;margin:9px 0 3px}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.tag{display:inline-block;background:var(--mint);color:var(--green);font-size:11px;padding:4px 8px;border-radius:20px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.task:first-of-type{border-top:0}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);flex-shrink:0;margin-top:1px}
+.task small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+button,select,input,textarea{font:inherit}button{border:0;border-radius:12px;background:var(--green);color:white;padding:11px 14px;font-weight:650;cursor:pointer}
+button.secondary{background:#edf4ef;color:var(--green)}button.warn{background:#fff0e8;color:#9c4b32}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}label{font-size:12px;color:var(--muted);display:block;margin:8px 0 5px}
+input[type=text],input[type=email],input[type=number],input[type=tel],select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}.field{flex:1;min-width:110px}
+.meal{padding:10px 0;border-top:1px solid var(--line)}.meal:first-of-type{border-top:0}
+.advice{background:#f1f7f2;border-radius:12px;padding:12px;font-size:13px;line-height:1.6}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.day{border:1px solid var(--line);border-radius:10px;text-align:center;padding:8px 2px;font-size:11px}.day b{display:block;font-size:13px;margin-top:4px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+.authbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;margin:14px auto;max-width:720px}
+.status{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}.status.ok{color:#236a46}.status.err{color:#a33c32}
+.hidden{display:none!important}
+@media(min-width:600px){main{padding-top:20px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="eyebrow">PERSONAL WELLNESS · DAILY CHECK-IN</div><div class="date" id="date"></div></div>
+ <h1>我的每日减脂管家</h1><div class="sub">稳定完成，比一次做到完美更重要。</div>
+ <div class="progressrow"><div><div class="eyebrow">今日习惯完成度</div><div class="percent" id="percent">0%</div></div><div class="eyebrow" id="count">0 / 8 项</div></div>
+ <div class="track"><div class="fill" id="bar"></div></div>
+</header>
+
+<section class="authbox">
+ <div class="row" style="justify-content:space-between"><strong>☁️ 云端同步</strong><span class="tag" id="cloudState">尚未登录</span></div>
+ <p class="muted">登录后，训练、饮食、奶茶和习惯记录会同步到你的 Supabase 账户。未登录时仍可在当前浏览器本机记录。</p>
+ <div id="loginPanel">
+  <label for="email">邮箱地址</label><input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+  <div class="row" style="margin-top:10px"><button id="sendCode">发送登录邮件</button></div>
+  <div class="muted" style="margin-top:8px">根据 Supabase 邮件模板，你会收到六位验证码或一次性登录链接。</div>
+  <div id="otpPanel" class="hidden">
+   <label for="otp">六位验证码（如果邮件中提供）</label><input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="输入邮件中的 6 位数字">
+   <div class="row" style="margin-top:10px"><button id="verifyCode">验证并登录</button></div>
+  </div>
+ </div>
+ <div id="accountPanel" class="hidden">
+  <div class="muted" id="accountEmail"></div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="syncNow">立即同步</button><button class="secondary" id="signOut">退出登录</button></div>
+ </div>
+ <div class="status" id="authStatus">需要先在 supabase-config.js 中填写项目 URL 和 Publishable Key，再部署到 GitHub Pages。</div>
+</section>
+
+<main>
+ <div class="grid">
+  <section class="card tile"><div>🏋️ 今日训练</div><div class="big" id="trainStatus">待完成</div><div class="muted" id="trainShort">居家无器械 · 新手友好</div></section>
+  <section class="card tile"><div>🧋 奶茶记录</div><div class="big" id="teaStatus">0 杯</div><div class="muted">记录真实选择，不惩罚、不补偿</div></section>
+  <section class="card tile"><div>🥗 就餐习惯</div><div class="big" id="mealStatus">待记录</div><div class="muted">两餐也尽量兼顾蛋白质、蔬菜和主食</div></section>
+  <section class="card tile"><div>🌿 日常活动</div><div class="big" id="moveStatus">待完成</div><div class="muted">久坐期间起身活动</div></section>
+ </div>
+ <section class="card">
+  <h2>今日训练计划 <span class="tag">肩背 · 核心 · 全身基础</span></h2>
+  <p class="muted" id="workoutDesc">约 18–22 分钟。动作以舒适、可控为先；疼痛或不适时停止。</p>
+  <div id="workoutTasks"></div>
+  <div class="row"><button class="secondary" id="restBtn">今天改为恢复日</button><button class="secondary" id="resetWorkout">重置训练打卡</button></div>
+ </section>
+ <section class="card">
+  <h2>奶茶打卡</h2>
+  <div class="row">
+   <div class="field"><label>今天喝了几杯？</label><input id="teaCups" type="number" min="0" max="10" value="0"></div>
+   <div class="field"><label>糖度</label><select id="teaSugar"><option>未喝</option><option>无糖</option><option>微糖</option><option>半糖</option><option>正常糖</option><option>不清楚</option></select></div>
+   <div class="field"><label>容量</label><select id="teaSize"><option>未喝</option><option>小杯</option><option>中杯</option><option>大杯</option><option>不清楚</option></select></div>
+  </div>
+  <label>备注（品牌、配料或当时的原因，可选）</label><input id="teaNote" type="text" placeholder="例如：少冰、半糖；下午嘴馋">
+  <div class="row" style="margin-top:12px"><button id="saveTea">保存奶茶记录</button><span class="muted" id="teaFeedback"></span></div>
+  <p class="muted">建议先从减少频率、降低糖度或选择小杯开始；不需要因为喝了奶茶而跳过正餐或额外运动。</p>
+ </section>
+ <section class="card">
+  <h2>今日外食参考</h2>
+  <div class="advice" id="menuTip">中式外食点餐：一份蛋白质 + 一份蔬菜 + 适量主食。</div>
+  <p class="muted">点餐口诀：一份蛋白质 + 一份蔬菜 + 适量主食；酱汁少一些，饮料优先无糖。按实际食欲调整份量。</p>
+ </section>
+ <section class="card">
+  <h2>外食 / 三餐纠正</h2>
+  <p class="muted">按实际吃的内容记录。无需追求完美，也不必因为两餐制强行加餐。</p>
+  <div id="meals"></div>
+  <label>今天整体饮食备注</label><textarea id="foodNote" placeholder="例如：午餐牛肉饭，青菜较少；晚餐吃了鱼、米饭和青菜。"></textarea>
+  <div class="row" style="margin-top:10px"><button id="saveMeals">保存饮食记录</button><span class="muted" id="mealFeedback"></span></div>
+  <div class="advice" id="foodAdvice" style="margin-top:12px">记录餐食后，这里会给出温和的下一餐调整建议。</div>
+ </section>
+ <section class="card">
+  <h2>今日习惯清单</h2><div id="habitTasks"></div>
+  <div class="muted">清单完成度用于观察习惯，不是健康评分。</div>
+ </section>
+ <section class="card">
+  <h2>本周训练节奏</h2><div class="week" id="week"></div>
+  <p class="muted">建议新手每周 3 次轻量力量训练，其他日安排散步、灵活性练习或休息。按恢复情况调整。</p>
+ </section>
+ <section class="card">
+  <h2>每周复盘</h2>
+  <div class="grid"><div><div class="muted">训练完成天数</div><div class="big" id="weekTrain">0 天</div></div><div><div class="muted">奶茶记录天数</div><div class="big" id="weekTea">0 天</div></div></div>
+  <div class="advice" id="weeklyAdvice">连续记录 7 天后，复盘会更有参考价值。重点看趋势，不看单日好坏。</div>
+  <div class="row" style="margin-top:12px"><button class="secondary" id="export">导出我的记录</button><button class="warn" id="clear">清空本机记录</button></div>
+ </section>
+ <footer>登录后记录会同步到你的 Supabase 账户；未登录数据仅保存在当前浏览器。建议定期导出备份。</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('en-CA');
+const key=()=>`daily-wellness-${today()}`;
+const load=()=>{try{return JSON.parse(localStorage.getItem(key())||'{}')}catch{return {}}};
+const save=d=>localStorage.setItem(key(),JSON.stringify(d));
+const weekly=()=>{try{return JSON.parse(localStorage.getItem('daily-wellness-history')||'{}')}catch{return {}}};
+let cloudClient=null, cloudUser=null, cloudReady=false, syncing=false;
+const saveDay=d=>{save(d);let h=weekly();h[today()]=d;localStorage.setItem('daily-wellness-history',JSON.stringify(h));render();if(cloudUser)cloudSaveDay(d)};
+const workouts=[
+ {name:'肩颈放松与胸椎活动',detail:'2 分钟，缓慢活动，不耸肩'},
+ {name:'墙面俯卧撑',detail:'2 组 × 8–10 次，身体保持一条直线'},
+ {name:'俯身反向飞鸟（徒手）',detail:'2 组 × 10 次，小幅度夹肩胛骨'},
+ {name:'鸟狗式',detail:'每侧 2 组 × 8 次，腰背保持稳定'},
+ {name:'臀桥',detail:'2 组 × 12 次，顶端停 1 秒'},
+ {name:'死虫式',detail:'每侧 2 组 × 8 次，腰背不拱起'}
+];
+const habits=['完成今日训练或主动恢复','两餐都尽量有蛋白质来源','至少一餐有足量蔬菜','主食正常吃，不刻意断碳水','记录今天奶茶实际摄入','久坐期间起身活动几次','喝水并留意口渴信号','给自己留出放松和睡眠时间'];
+function render(){
+ const d=load();$('date').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+ $('teaCups').value=d.tea?.cups??0;$('teaSugar').value=d.tea?.sugar??'未喝';$('teaSize').value=d.tea?.size??'未喝';$('teaNote').value=d.tea?.note??'';
+ $('foodNote').value=d.foodNote||'';
+ const done=(d.habits||[]).filter(Boolean).length,pct=Math.round(done/8*100);
+ $('percent').textContent=pct+'%';$('bar').style.width=pct+'%';$('count').textContent=`${done} / 8 项`;
+ $('trainStatus').textContent=d.rest?'恢复日':(d.workout?.every(Boolean)?'已完成':'进行中');
+ $('teaStatus').textContent=(d.tea?.cups??0)+' 杯';$('mealStatus').textContent=d.meals?.some(x=>x.trim())?'已记录':'待记录';
+ $('moveStatus').textContent=d.habits?.[5]?'已打卡':'待完成';
+ $('workoutDesc').textContent=d.rest?'今天安排恢复：轻松散步或舒缓拉伸即可。':'约 18–22 分钟。动作以舒适、可控为先；疼痛或不适时停止。';
+ $('workoutTasks').innerHTML=(d.rest?['轻松散步 10–20 分钟（可选）','温和拉伸 3–5 分钟（可选）']:workouts.map(x=>x.name+'|'+x.detail)).map((v,i)=>{let p=v.split('|');return `<label class="task"><input type="checkbox" data-work="${i}" ${d.workout?.[i]?'checked':''}><span>${p[0]}<small>${p[1]||''}</small></span></label>`}).join('');
+ $('habitTasks').innerHTML=habits.map((x,i)=>`<label class="task"><input type="checkbox" data-habit="${i}" ${d.habits?.[i]?'checked':''}><span>${x}</span></label>`).join('');
+ const mealNames=['第一餐','第二餐','加餐 / 饮品（可选）'];
+ $('meals').innerHTML=mealNames.map((n,i)=>`<div class="meal"><label>${n}</label><input type="text" data-meal="${i}" value="${(d.meals?.[i]||'').replaceAll('"','&quot;')}" placeholder="${i===2?'例如：奶茶、酸奶、水果；没有可留空':'例如：牛肉饭 + 青菜；鱼 + 米饭 + 豆腐'}"></div>`).join('');
+ const hasMeal=(d.meals||[]).filter(x=>x.trim()).length;
+ $('foodAdvice').textContent=hasMeal?foodTip(d.meals):'记录餐食后，这里会给出温和的下一餐调整建议。';
+ const names=['一','二','三','四','五','六','日'];$('week').innerHTML=names.map((n,i)=>`<div class="day">${n}<b>${i===0||i===2||i===5?'力量':'恢复'}</b></div>`).join('');
+ const h=weekly(),days=Object.values(h);$('weekTrain').textContent=days.filter(x=>x.workout?.length&&x.workout.every(Boolean)).length+' 天';$('weekTea').textContent=days.filter(x=>x.tea).length+' 天';
+ $('weeklyAdvice').textContent=days.length<4?'先连续记录几天，再看哪些习惯最难坚持。':`已保存 ${days.length} 天记录。回顾时优先找一个最容易改善的环节，不要用少吃一餐或惩罚性运动补偿。`;
+}
+function foodTip(meals){
+ const t=meals.join(' ').toLowerCase(),protein=/鸡|牛|鱼|虾|豆腐|肉|酸奶|奶/.test(t),veg=/菜|青菜|西兰花|番茄|蔬菜|菌菇/.test(t),carb=/饭|米|面|土豆|玉米|面包/.test(t);
+ let a=[];if(!protein)a.push('下一餐优先补充蛋白质（如鸡肉、牛肉、鱼虾或豆腐）');if(!veg)a.push('加一份蔬菜或菌菇');if(!carb)a.push('不必刻意戒主食，可按饥饿感搭配适量米饭、面或薯类');if(!a.length)a.push('记录看起来有蛋白质、蔬菜和主食，继续保持多样化');return '下一步建议：'+a.join('；')+'。';
+}
+document.addEventListener('change',e=>{
+ const d=load();if(e.target.dataset.work!==undefined){d.workout=d.workout||[];d.workout[+e.target.dataset.work]=e.target.checked;saveDay(d)}
+ if(e.target.dataset.habit!==undefined){d.habits=d.habits||Array(8).fill(false);d.habits[+e.target.dataset.habit]=e.target.checked;saveDay(d)}
+});
+$('saveTea').onclick=()=>{let d=load();d.tea={cups:Math.max(0,+$('teaCups').value||0),sugar:$('teaSugar').value,size:$('teaSize').value,note:$('teaNote').value};d.habits=d.habits||Array(8).fill(false);d.habits[4]=true;saveDay(d);$('teaFeedback').textContent='已保存'};
+$('saveMeals').onclick=()=>{let d=load();d.meals=[...document.querySelectorAll('[data-meal]')].map(x=>x.value);d.foodNote=$('foodNote').value;saveDay(d);$('mealFeedback').textContent='已保存'};
+$('restBtn').onclick=()=>{let d=load();d.rest=true;d.habits=d.habits||Array(8).fill(false);d.habits[0]=true;saveDay(d)};
+$('resetWorkout').onclick=()=>{let d=load();d.workout=[];d.rest=false;saveDay(d)};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(weekly(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='每日减脂管家记录.json';a.click();URL.revokeObjectURL(a.href)};
+$('clear').onclick=()=>{if(confirm('确定清空此浏览器中的所有每日记录吗？建议先导出备份。')){localStorage.removeItem('daily-wellness-history');localStorage.removeItem(key());render()}};
+
+// Cloud sync: the browser uses only the Supabase publishable key. RLS isolates every user's rows.
+function setStatus(message,kind=''){const el=$('authStatus');el.textContent=message;el.className='status '+kind}
+function setAccount(user){
+ cloudUser=user||null;
+ $('loginPanel').classList.toggle('hidden',!!user);
+ $('accountPanel').classList.toggle('hidden',!user);
+ $('cloudState').textContent=user?'已连接云端':'尚未登录';
+ if(user){$('accountEmail').textContent='当前账户：'+user.email;setStatus('已登录。保存记录时会自动同步；也可点击“立即同步”。','ok')}
+}
+async function cloudSaveDay(d){
+ if(!cloudClient||!cloudUser||syncing)return;
+ const {error}=await cloudClient.from('daily_logs').upsert({user_id:cloudUser.id,log_date:today(),data:d},{onConflict:'user_id,log_date'});
+ if(error)setStatus('云端保存失败：'+error.message+'。本机记录仍保留。','err');
+ else setStatus('云端已同步到 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}),'ok');
+}
+async function syncAll(){
+ if(!cloudClient||!cloudUser)return;
+ setStatus('正在从云端读取记录…');
+ const {data,error}=await cloudClient.from('daily_logs').select('log_date,data').order('log_date',{ascending:true});
+ if(error){setStatus('读取失败：'+error.message,'err');return}
+ const hist=weekly();
+ for(const row of (data||[])){hist[row.log_date]=row.data||{}}
+ localStorage.setItem('daily-wellness-history',JSON.stringify(hist));
+ const current=hist[today()];
+ if(current){save(current)}else{const local=load();if(Object.keys(local).length)await cloudSaveDay(local)}
+ render();setStatus(`同步完成：云端读取 ${data?.length||0} 天记录。`,'ok');
+}
+async function initCloud(){
+ const cfg=window.DAILY_FITNESS_SUPABASE||{};
+ if(!window.supabase||!cfg.url||!cfg.publishableKey||cfg.url.includes('YOUR_PROJECT')||cfg.publishableKey.includes('YOUR_')){
+  setStatus('尚未配置：请编辑 supabase-config.js，填入 Supabase Project URL 和 Publishable Key。');return;
+ }
+ try{
+  cloudClient=window.supabase.createClient(cfg.url,cfg.publishableKey);
+  const {data:{session}}=await cloudClient.auth.getSession();
+  if(session?.user){setAccount(session.user);await syncAll()}
+  cloudClient.auth.onAuthStateChange(async(event,session)=>{
+   if(session?.user){setAccount(session.user);if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')setTimeout(()=>syncAll(),0)}
+   else{setAccount(null)}
+  });
+ }catch(e){setStatus('Supabase 初始化失败：'+e.message,'err')}
+}
+$('sendCode').onclick=async()=>{
+ if(!cloudClient){setStatus('请先完成 supabase-config.js 配置并重新加载页面。','err');return}
+ const email=$('email').value.trim();if(!email){setStatus('请先输入邮箱地址。','err');return}
+ $('sendCode').disabled=true;
+ const {error}=await cloudClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});
+ $('sendCode').disabled=false;
+ if(error){setStatus('邮件发送失败：'+error.message,'err');return}
+ $('otpPanel').classList.remove('hidden');setStatus('登录邮件已发送。若收到六位验证码，请在下方输入；若收到登录链接，直接点击邮件中的链接。','ok');
+};
+$('verifyCode').onclick=async()=>{
+ const email=$('email').value.trim(),token=$('otp').value.trim();
+ if(!email||!token){setStatus('请填写邮箱和六位验证码。','err');return}
+ const {error}=await cloudClient.auth.verifyOtp({email,token,type:'email'});
+ if(error)setStatus('验证码验证失败：'+error.message,'err');
+ else setStatus('验证成功，正在加载云端记录…','ok');
+};
+$('syncNow').onclick=syncAll;
+$('signOut').onclick=async()=>{if(cloudClient){const {error}=await cloudClient.auth.signOut();if(error)setStatus('退出失败：'+error.message,'err');else setStatus('已退出云端账户。本机浏览器记录不会自动删除。','ok')}};
+render();initCloud();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
