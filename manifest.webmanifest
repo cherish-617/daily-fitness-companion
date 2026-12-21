@@ -1,0 +1,11 @@
+{
+  "name": "每日减脂管家",
+  "short_name": "减脂管家",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f2",
+  "theme_color": "#183b32",
+  "lang": "zh-CN",
+  "description": "每日训练、外食、奶茶与习惯记录"
+}
